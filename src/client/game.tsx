@@ -213,7 +213,7 @@ const Result = ({ state }: { state: StateResponse }) => {
 
   return (
     <div className="result compact">
-      <h2>{headline}</h2>
+      <h2 className={`headline ${cc?.verdict ?? ''}`}>{headline}</h2>
       {cc && (
         <div className="vs">
           <div className="vs-side">
@@ -246,13 +246,17 @@ const Result = ({ state }: { state: StateResponse }) => {
           const crowdPos = cc?.crowdRank?.[r.label];
           const bad = cc?.blunder?.label === r.label;
           return (
-            <div key={r.label} className={`tile ok ${bad ? 'miss' : ''}`}>
+            <div key={r.label} className={`tile ok tall ${bad ? 'miss' : ''}`}>
               <span className="rank">{i + 1}</span>
-              <span className="name">{r.label}</span>
-              <span className="val">
-                {r.value}
-                {crowdPos ? ` · crowd #${crowdPos}` : ''}
+              <span className="stack">
+                <span className="name">{r.label}</span>
+                <span className="sub">{r.value}</span>
               </span>
+              {crowdPos && (
+                <span className={`badge ${bad ? 'bad' : ''}`}>
+                  crowd #{crowdPos}
+                </span>
+              )}
             </div>
           );
         })}
@@ -278,10 +282,12 @@ const Result = ({ state }: { state: StateResponse }) => {
           <span>Players</span>
         </div>
       </div>
-      <button className="btn" onClick={copy}>
-        Copy result
-      </button>
-      <div className="hint">Next puzzle in {formatCountdown(left)}</div>
+      <div className="sticky">
+        <button className="btn" onClick={copy}>
+          Copy result
+        </button>
+        <div className="hint">Next puzzle in {formatCountdown(left)}</div>
+      </div>
     </div>
   );
 };
