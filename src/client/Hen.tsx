@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { cluck } from './sound';
 
 export type HenMood = 'idle' | 'win' | 'sad';
 
@@ -24,6 +25,7 @@ export const Hen = ({
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const poke = () => {
+    cluck();
     const pool = LINES[mood];
     setLine(pool[next.current % pool.length] ?? 'Bawk!');
     next.current += 1;

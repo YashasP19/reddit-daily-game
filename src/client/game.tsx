@@ -12,6 +12,7 @@ import {
 import { createRoot } from 'react-dom/client';
 import { MAX_TRIES, type Guess, type StateResponse } from '../shared/api';
 import { Hen, type HenMood } from './Hen';
+import * as sound from './sound';
 import {
   fetchState,
   formatCountdown,
@@ -40,7 +41,7 @@ const RankList = ({
   labels,
   disabled,
   isOk,
-  onMove,
+  onMove: onMoveRaw,
 }: {
   order: string[];
   labels: Map<string, string>;
@@ -48,6 +49,10 @@ const RankList = ({
   isOk?: (slot: number, id: string) => boolean;
   onMove: (from: number, to: number) => void;
 }) => {
+  const onMove = (from: number, to: number) => {
+    sound.tick();
+    onMoveRaw(from, to);
+  };
   const [drag, setDrag] = useState<string | null>(null);
   const tiles = useRef(new Map<string, HTMLDivElement>());
 
@@ -157,9 +162,14 @@ const Playing = ({
 
   const submit = async () => {
     setBusy(true);
+    sound.lock();
     try {
       const next = await postGuess(order);
       const g = next.guesses[next.guesses.length - 1];
+      if (g) {
+        sound.chirps(g.correct.filter(Boolean).length);
+        if (next.done) window.setTimeout(() => (next.won ? sound.win() : sound.lose()), 700);
+      }
       if (!next.done && g) {
         const n = g.correct.filter(Boolean).length;
         setHint(
@@ -355,6 +365,7 @@ const Result = ({ state }: { state: StateResponse }) => {
 const App = () => {
   const [state, setState] = useState<StateResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [muted, setMutedState] = useState(sound.isMuted());
 
   useEffect(() => {
     fetchState().then(setState).catch((e: Error) => setError(e.message));
@@ -367,12 +378,22 @@ const App = () => {
           <Hen size={40} />
           <h1>Pecking Order</h1>
         </div>
-        {state && (
-          <div className="meta">
-            <span className="chip">#{state.day}</span>
-            <span>🔥 {state.streak.count}</span>
-          </div>
-        )}
+        <div className="meta">
+          {state && <span className="chip">#{state.day}</span>}
+          {state && <span>🔥 {state.streak.count}</span>}
+          <button
+            className="mute"
+            aria-pressed={muted}
+            aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
+            onClick={() => {
+              sound.setMuted(!muted);
+              setMutedState(!muted);
+              if (muted) sound.tick();
+            }}
+          >
+            {muted ? '🔇' : '🔊'}
+          </button>
+        </div>
       </div>
       {error && <p className="prompt">{error}</p>}
       {!state && !error && <p className="prompt">Loading…</p>}

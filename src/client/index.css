@@ -870,3 +870,15 @@ body {
 .headline-row {
   margin-bottom: -4px;
 }
+
+.mute {
+  all: unset;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 4px;
+  border-radius: 8px;
+}
+.mute:focus-visible {
+  outline: 3px solid var(--tomato);
+}
