@@ -1,12 +1,19 @@
 import { context, redis, reddit } from '@devvit/web/server';
 import {
+  CROWD_MIN_VOTES,
   ITEM_COUNT,
   MAX_TRIES,
-  type Community,
+  type CrowdCheck,
   type Guess,
   type StateResponse,
   type StreakInfo,
 } from '../../shared/api';
+import {
+  biggestMiss,
+  bordaOrder,
+  correctCount,
+  isRanking,
+} from './crowdScoring';
 import { PUZZLES, type Puzzle } from './puzzles';
 
 /** Puzzle #1 goes live on this UTC date. */
@@ -60,8 +67,9 @@ export const postDay = async (postId: string | undefined): Promise<number> => {
 type Progress = { guesses: Guess[]; done: boolean; won: boolean };
 
 const progressKey = (day: number, userId: string) => `p:${day}:${userId}`;
-const statsKey = (day: number) => `stats:${day}`;
-const missKey = (day: number) => `miss:${day}`;
+const gutKey = (day: number) => `gut:${day}`;
+const gutFinalKey = (day: number) => `gut:${day}:final`;
+const beatKey = (userId: string) => `beats:${userId}`;
 const streakKey = (userId: string) => `streak:${userId}`;
 
 const readProgress = async (
@@ -79,37 +87,98 @@ const readStreak = async (userId: string): Promise<StreakInfo & { last: number }
   return JSON.parse(raw) as StreakInfo & { last: number };
 };
 
-const readCommunity = async (day: number): Promise<Community> => {
-  const [stats, miss] = await Promise.all([
-    redis.hGetAll(statsKey(day)),
-    redis.hGetAll(missKey(day)),
-  ]);
-  const n = (k: string) => parseInt(stats[k] ?? '0', 10) || 0;
-  const first = n('first');
-  let trickiest: Community['trickiest'] = null;
-  const puzzle = puzzleFor(day);
-  let bestIdx = -1;
-  let bestCount = 0;
-  for (const [k, v] of Object.entries(miss)) {
-    const c = parseInt(v, 10) || 0;
-    if (c > bestCount) {
-      bestCount = c;
-      bestIdx = parseInt(k, 10);
+type Crowd = { order: number[]; sampleSize: number; final: boolean };
+
+const isClosed = (day: number) => day < todayNumber();
+
+const parseVotes = (raw: Record<string, string>): number[][] => {
+  const votes: number[][] = [];
+  for (const v of Object.values(raw)) {
+    try {
+      const parsed: unknown = JSON.parse(v);
+      if (isRanking(parsed)) votes.push(parsed);
+    } catch {
+      // ignore a corrupt entry
     }
   }
-  const item = puzzle.items[bestIdx];
-  if (item && first > 0) {
-    trickiest = {
-      label: item.label,
-      pct: Math.round((bestCount / first) * 100),
-    };
+  return votes;
+};
+
+/** The crowd's combined gut ranking. Live while the day is open, frozen after. */
+const readCrowd = async (day: number): Promise<Crowd> => {
+  const compute = async (final: boolean): Promise<Crowd> => {
+    const votes = parseVotes(await redis.hGetAll(gutKey(day)));
+    return { order: bordaOrder(votes), sampleSize: votes.length, final };
+  };
+  if (!isClosed(day)) return compute(false);
+  const frozen = await redis.hGet(gutFinalKey(day), 'v');
+  if (frozen) return JSON.parse(frozen) as Crowd;
+  const snap = await compute(true);
+  // hSetNX is atomic: the first snapshot written is the one everyone sees.
+  await redis.hSetNX(gutFinalKey(day), 'v', JSON.stringify(snap));
+  const stored = await redis.hGet(gutFinalKey(day), 'v');
+  return stored ? (JSON.parse(stored) as Crowd) : snap;
+};
+
+const beatStats = async (
+  userId: string
+): Promise<{ total: number; streak: number }> => {
+  const raw = await redis.hGetAll(beatKey(userId));
+  const wins = new Set(
+    Object.entries(raw)
+      .filter(([, v]) => v === '1')
+      .map(([d]) => parseInt(d, 10))
+  );
+  let streak = 0;
+  // Count back from the latest win (today's may not be decided yet).
+  let d = Math.max(0, ...wins);
+  while (d > 0 && wins.has(d)) {
+    streak++;
+    d--;
+  }
+  return { total: wins.size, streak };
+};
+
+const buildCrowdCheck = async (
+  day: number,
+  userId: string,
+  puzzle: Puzzle,
+  progress: Progress
+): Promise<CrowdCheck> => {
+  const crowd = await readCrowd(day);
+  const yourGut = progress.guesses[0]?.correct.filter(Boolean).length ?? 0;
+  const ready = crowd.sampleSize >= CROWD_MIN_VOTES;
+  let crowdGut: number | null = null;
+  let verdict: CrowdCheck['verdict'] = null;
+  let crowdRank: CrowdCheck['crowdRank'] = null;
+  let blunder: CrowdCheck['blunder'] = null;
+  if (ready) {
+    crowdGut = correctCount(crowd.order);
+    verdict = yourGut > crowdGut ? 'beat' : yourGut === crowdGut ? 'tied' : 'lost';
+    crowdRank = {};
+    crowd.order.forEach((item, slot) => {
+      const it = puzzle.items[item];
+      if (it && crowdRank) crowdRank[it.label] = slot + 1;
+    });
+    const miss = biggestMiss(crowd.order);
+    const missItem = miss ? puzzle.items[miss.item] : undefined;
+    if (miss && missItem) {
+      blunder = { label: missItem.label, crowd: miss.crowd, truth: miss.truth };
+    }
+    // Lock in the first verdict for this day (feeds the "beat the crowd" streak).
+    await redis.hSetNX(beatKey(userId), String(day), verdict === 'beat' ? '1' : '0');
   }
   return {
-    played: n('played'),
-    solved: n('solved'),
-    failed: n('failed'),
-    dist: Array.from({ length: MAX_TRIES }, (_, i) => n(`t${i + 1}`)),
-    trickiest,
+    sampleSize: crowd.sampleSize,
+    minVotes: CROWD_MIN_VOTES,
+    ready,
+    final: crowd.final,
+    yourGut,
+    crowdGut,
+    verdict,
+    crowdRank,
+    blunder,
+    beats: await beatStats(userId),
   };
 };
 
@@ -140,7 +209,7 @@ export const buildState = async (
   };
   if (progress.done) {
     state.reveal = puzzle.items;
-    state.community = await readCommunity(day);
+    state.crowdCheck = await buildCrowdCheck(day, userId, puzzle, progress);
   }
   return state;
 };
@@ -150,7 +219,6 @@ export const submitGuess = async (
   userId: string,
   proposed: unknown
 ): Promise<StateResponse> => {
-  const puzzle = puzzleFor(day);
   const order = displayOrder(day);
   const valid =
     Array.isArray(proposed) &&
@@ -172,24 +240,12 @@ export const submitGuess = async (
   await redis.set(progressKey(day, userId), JSON.stringify(progress));
 
   if (tries === 1) {
-    await redis.hIncrBy(statsKey(day), 'first', 1);
-    await Promise.all(
-      ids.map((id, slot) =>
-        correct[slot]
-          ? Promise.resolve(0)
-          : redis.hIncrBy(missKey(day), String(order[Number(id)]), 1)
-      )
-    );
+    // Your very first guess is your "gut" vote; the crowd is built from these.
+    const canonical = ids.map((id) => order[Number(id)] as number);
+    await redis.hSetNX(gutKey(day), userId, JSON.stringify(canonical));
   }
 
   if (progress.done) {
-    await redis.hIncrBy(statsKey(day), 'played', 1);
-    if (won) {
-      await redis.hIncrBy(statsKey(day), 'solved', 1);
-      await redis.hIncrBy(statsKey(day), `t${tries}`, 1);
-    } else {
-      await redis.hIncrBy(statsKey(day), 'failed', 1);
-    }
     const s = await readStreak(userId);
     if (won) {
       const count = s.last === day - 1 ? s.count + 1 : s.last === day ? s.count : 1;
@@ -204,7 +260,6 @@ export const submitGuess = async (
       );
     }
   }
-  void puzzle;
   return buildState(day, userId);
 };
 

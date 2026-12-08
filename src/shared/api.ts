@@ -13,14 +13,26 @@ export type Guess = {
   correct: boolean[];
 };
 
-export type Community = {
-  played: number;
-  solved: number;
-  /** Players who solved in exactly n tries (index 0 = 1 try). */
-  dist: number[];
-  failed: number;
-  /** Item players most often misplaced on their first try. */
-  trickiest: { label: string; pct: number } | null;
+export const CROWD_MIN_VOTES = 5;
+
+export type CrowdCheck = {
+  /** Players whose first (gut) guess is in the crowd. */
+  sampleSize: number;
+  minVotes: number;
+  /** False until enough players have guessed; then no verdict is shown. */
+  ready: boolean;
+  /** True once the day is over and the crowd is frozen. */
+  final: boolean;
+  /** Slots you got right on your very first guess. */
+  yourGut: number;
+  /** Slots the crowd's combined gut ranking got right (null if not ready). */
+  crowdGut: number | null;
+  verdict: 'beat' | 'tied' | 'lost' | null;
+  /** Where the crowd put each item, by label (null if not ready). */
+  crowdRank: Record<string, number> | null;
+  /** The crowd's biggest mistake (null if not ready or it was perfect). */
+  blunder: { label: string; crowd: number; truth: number } | null;
+  beats: { total: number; streak: number };
 };
 
 export type StreakInfo = { count: number; best: number };
@@ -39,40 +51,10 @@ export type StateResponse = {
   username: string;
   /** Only present once the puzzle is finished. */
   reveal?: RevealItem[];
-  community?: Community;
+  crowdCheck?: CrowdCheck;
 };
 
 export type GuessResponse = StateResponse;
 
 export type ApiError = { status: 'error'; message: string };
 
-// ---------- Crowd Knows (round 2) ----------
-
-export const CROWD_MIN_VOTES = 10;
-
-export type CrowdResult = {
-  /** 0-100 similarity between your prediction and the community ranking. */
-  score: number;
-  /** 0-100: how well you called the community's least-loved picks. */
-  contrarian: { score: number; items: string[] };
-  sampleSize: number;
-  /** True until CROWD_MIN_VOTES unique votes exist. */
-  provisional: boolean;
-  /** True once the round has closed and the result is frozen. */
-  final: boolean;
-  /** Community order, best first, with where you put each item (1-based). */
-  community: { label: string; yours: number }[];
-  disagreement: { label: string; yours: number; crowd: number } | null;
-  prompt: string;
-};
-
-export type CrowdResponse = {
-  day: number;
-  prompt: string;
-  axis: [string, string];
-  items: { id: string; label: string }[];
-  open: boolean;
-  submitted: boolean;
-  /** Only present after you have submitted. */
-  result?: CrowdResult;
-};

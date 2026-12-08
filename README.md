@@ -10,9 +10,12 @@ A bite-sized daily game built on **Devvit Web** using Interactive Posts.
 - Daily content: fresh, fair, solvable challenge every day
 
 ## The game
-Each day, rank five things from one end of a scale to the other (tallest to shortest, oldest to newest...).
-You get 5 tries; every try tells you which slots are right. Finish to see the real values, your streak,
-how the community did, and the item everyone got wrong on their first guess. A new post goes up every day at 00:00 UTC.
+**Pecking Order: can you beat Reddit's gut?** Each day, rank five things by a real fact (which came first, which is bigger...), picked so
+that common intuition is wrong. Your *first* guess is your gut. Every player's gut guess is combined (Borda count) into the crowd's ranking,
+and the crowd is scored against the truth too. After you finish you see **your gut vs the crowd's gut**, where the crowd put each item,
+and the crowd's biggest blunder of the day, plus a comment prompt. You then keep guessing (5 tries total) to solve it.
+Streaks: days solved, and days you beat the crowd. Crowd results appear once 5 players have guessed and freeze when the UTC day ends.
+A new post goes up every day at 00:00 UTC.
 
 ## Run it
 ```sh

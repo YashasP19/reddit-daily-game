@@ -1,12 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  biggestDisagreement,
-  bordaOrder,
-  contrarian,
-  isRanking,
-  similarity,
-} from './crowdScoring.ts';
+import { biggestMiss, bordaOrder, correctCount, isRanking } from './crowdScoring.ts';
 
 test('isRanking validates permutations', () => {
   assert.ok(isRanking([0, 1, 2, 3, 4]));
@@ -16,7 +10,7 @@ test('isRanking validates permutations', () => {
   assert.ok(!isRanking('01234'));
 });
 
-test('bordaOrder aggregates and breaks ties by canonical index', () => {
+test('bordaOrder aggregates and breaks ties toward the truth', () => {
   assert.deepEqual(bordaOrder([[4, 3, 2, 1, 0]]), [4, 3, 2, 1, 0]);
   assert.deepEqual(bordaOrder([[0, 1, 2, 3, 4], [4, 3, 2, 1, 0]]), [0, 1, 2, 3, 4]);
   assert.deepEqual(bordaOrder([]), [0, 1, 2, 3, 4]);
@@ -26,24 +20,14 @@ test('bordaOrder aggregates and breaks ties by canonical index', () => {
   );
 });
 
-test('similarity: identical = 100, reversed = 0', () => {
-  assert.equal(similarity([0, 1, 2, 3, 4], [0, 1, 2, 3, 4]), 100);
-  assert.equal(similarity([4, 3, 2, 1, 0], [0, 1, 2, 3, 4]), 0);
-  assert.equal(similarity([1, 0, 2, 3, 4], [0, 1, 2, 3, 4]), 83);
+test('correctCount counts slots matching the truth', () => {
+  assert.equal(correctCount([0, 1, 2, 3, 4]), 5);
+  assert.equal(correctCount([1, 0, 2, 3, 4]), 3);
+  assert.equal(correctCount([4, 3, 2, 1, 0]), 1);
 });
 
-test('contrarian scores the crowd bottom two', () => {
-  const crowd = [0, 1, 2, 3, 4];
-  assert.equal(contrarian([0, 1, 2, 3, 4], crowd).score, 100);
-  assert.deepEqual(contrarian([0, 1, 2, 3, 4], crowd).items, [3, 4]);
-  assert.equal(contrarian([3, 4, 0, 1, 2], crowd).score, 25);
-});
-
-test('biggestDisagreement', () => {
-  assert.equal(biggestDisagreement([0, 1, 2, 3, 4], [0, 1, 2, 3, 4]), null);
-  assert.deepEqual(biggestDisagreement([4, 0, 1, 2, 3], [0, 1, 2, 3, 4]), {
-    item: 4,
-    yours: 1,
-    crowd: 5,
-  });
+test('biggestMiss finds the worst-placed item', () => {
+  assert.equal(biggestMiss([0, 1, 2, 3, 4]), null);
+  assert.deepEqual(biggestMiss([4, 0, 1, 2, 3]), { item: 4, crowd: 1, truth: 5 });
+  assert.deepEqual(biggestMiss([1, 0, 2, 3, 4]), { item: 0, crowd: 2, truth: 1 });
 });

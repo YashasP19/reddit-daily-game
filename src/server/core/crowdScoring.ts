@@ -1,18 +1,10 @@
 /**
- * Pure scoring helpers for Crowd Knows. No Devvit imports so they can be
- * unit-tested with plain node. A "ranking" is a list of item indices, best first.
- * Item indices are canonical: a lower index = higher in the provisional order.
+ * Pure helpers for the Crowd Check. No Devvit imports so they can be unit-tested
+ * with plain node. A "ranking" is a list of item indices, best first. Item index
+ * i is the item whose TRUE position is i, so the true ranking is [0,1,2,3,4].
  */
 
 export const N = 5;
-
-const positions = (ranking: number[]): number[] => {
-  const pos: number[] = [];
-  ranking.forEach((item, i) => {
-    pos[item] = i;
-  });
-  return pos;
-};
 
 export const isRanking = (r: unknown, n = N): r is number[] =>
   Array.isArray(r) &&
@@ -20,7 +12,7 @@ export const isRanking = (r: unknown, n = N): r is number[] =>
   new Set(r).size === n &&
   r.every((v) => Number.isInteger(v) && v >= 0 && v < n);
 
-/** Borda count; ties go to the lower canonical index so results are deterministic. */
+/** Borda count; ties go to the lower index (the truth) so results are deterministic. */
 export const bordaOrder = (votes: number[][], n = N): number[] => {
   const pts = Array.from({ length: n }, () => 0);
   for (const v of votes) {
@@ -33,46 +25,22 @@ export const bordaOrder = (votes: number[][], n = N): number[] => {
   );
 };
 
-/** Normalised Spearman footrule similarity, 0..100. */
-export const similarity = (mine: number[], crowd: number[], n = N): number => {
-  const a = positions(mine);
-  const b = positions(crowd);
-  let d = 0;
-  for (let i = 0; i < n; i++) d += Math.abs((a[i] ?? 0) - (b[i] ?? 0));
-  const max = Math.floor((n * n) / 2);
-  return Math.round(100 * (1 - d / max));
-};
+/** Number of slots where the ranking matches the truth. */
+export const correctCount = (ranking: number[]): number =>
+  ranking.filter((item, slot) => item === slot).length;
 
-/** How closely you placed the crowd's two least-loved items, 0..100. */
-export const contrarian = (
-  mine: number[],
-  crowd: number[],
-  n = N
-): { score: number; items: number[] } => {
-  const a = positions(mine);
-  const b = positions(crowd);
-  const bottom = crowd.slice(-2);
-  let total = 0;
-  for (const item of bottom) {
-    total += 1 - Math.abs((a[item] ?? 0) - (b[item] ?? 0)) / (n - 1);
-  }
-  return { score: Math.round((100 * total) / bottom.length), items: bottom };
-};
-
-/** Item you and the crowd disagree on most (ties: higher in the crowd order). */
-export const biggestDisagreement = (
-  mine: number[],
-  crowd: number[]
-): { item: number; yours: number; crowd: number } | null => {
-  const a = positions(mine);
-  const b = positions(crowd);
-  let best: { item: number; yours: number; crowd: number; gap: number } | null =
+/** The item the ranking misplaced the most (ties: nearer the top of the truth). */
+export const biggestMiss = (
+  ranking: number[]
+): { item: number; crowd: number; truth: number } | null => {
+  let best: { item: number; crowd: number; truth: number; gap: number } | null =
     null;
-  for (const item of crowd) {
-    const gap = Math.abs((a[item] ?? 0) - (b[item] ?? 0));
-    if (gap > 0 && (!best || gap > best.gap)) {
-      best = { item, yours: (a[item] ?? 0) + 1, crowd: (b[item] ?? 0) + 1, gap };
+  ranking.forEach((item, slot) => {
+    const gap = Math.abs(slot - item);
+    if (gap > 0 && (!best || gap > best.gap || (gap === best.gap && item < best.item))) {
+      best = { item, crowd: slot + 1, truth: item + 1, gap };
     }
-  }
-  return best ? { item: best.item, yours: best.yours, crowd: best.crowd } : null;
+  });
+  const b = best as { item: number; crowd: number; truth: number } | null;
+  return b ? { item: b.item, crowd: b.crowd, truth: b.truth } : null;
 };

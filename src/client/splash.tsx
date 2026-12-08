@@ -61,7 +61,7 @@ const Splash = () => {
           </div>
         </>
       )}
-      <div className="hint">Round 2: predict what Reddit thinks.</div>
+      <div className="hint">Your first guess takes on the crowd. Can you beat Reddit?</div>
       <button
         className="btn"
         disabled={!state}

@@ -13,8 +13,10 @@ const mockApi = (): Plugin => ({
         '/@fs' + p('../src/server/core/game.ts')
       );
       const { buildState, submitGuess } = game;
-      const crowd = await server.ssrLoadModule('/@fs' + p('../src/server/core/crowd.ts'));
-      const userId = 't2_preview';
+      const mock = await server.ssrLoadModule('/@fs' + p('./mock-server.ts'));
+      const qs = new URL(req.url ?? '', 'http://x').searchParams;
+      const userId = qs.get('u') ?? 't2_preview';
+      mock.context.userId = userId;
       const day = Number(new URL(req.url ?? '', 'http://x').searchParams.get('day')) || undefined;
       const d = day ?? game.todayNumber();
       const send = (code: number, body: unknown) => {
@@ -23,13 +25,7 @@ const mockApi = (): Plugin => ({
         res.end(JSON.stringify(body));
       };
       try {
-        if (req.url?.startsWith('/crowd/vote')) {
-          let raw = '';
-          for await (const chunk of req) raw += chunk;
-          send(200, await crowd.submitCrowdVote(d, userId, JSON.parse(raw).order));
-        } else if (req.url?.startsWith('/crowd')) {
-          send(200, await crowd.buildCrowdState(d, userId));
-        } else if (req.method === 'POST') {
+        if (req.method === 'POST') {
           let raw = '';
           for await (const chunk of req) raw += chunk;
           send(200, await submitGuess(d, userId, JSON.parse(raw).order));

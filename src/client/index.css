@@ -373,3 +373,51 @@ body {
   border-color: var(--tomato);
   box-shadow: 0 3px 0 var(--tomato);
 }
+
+.vs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.vs-side {
+  flex: 1;
+  text-align: center;
+  background: var(--tile);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--ink);
+  padding: 6px 4px;
+}
+.vs-side b {
+  display: block;
+  font-family: Georgia, serif;
+  font-size: 28px;
+  line-height: 1.1;
+}
+.vs-side span {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+.vs-mid {
+  font-family: Georgia, serif;
+  font-weight: 900;
+  font-style: italic;
+  color: var(--tomato);
+}
+.meter {
+  margin-top: 6px;
+  height: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--tile);
+  overflow: hidden;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  background: var(--tomato);
+}

@@ -3,19 +3,11 @@ import './index.css';
 import { showToast } from '@devvit/web/client';
 import { StrictMode, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { MAX_TRIES, type Guess, type StateResponse } from '../shared/api';
 import {
-  CROWD_MIN_VOTES,
-  MAX_TRIES,
-  type CrowdResponse,
-  type Guess,
-  type StateResponse,
-} from '../shared/api';
-import {
-  fetchCrowd,
   fetchState,
   formatCountdown,
   msUntilNextPuzzle,
-  postCrowdVote,
   postGuess,
 } from './net';
 
@@ -151,7 +143,7 @@ const Playing = ({
         <div className="hint">
           {hint ||
             (state.guesses.length === 0
-              ? 'Use the arrows to rank them, then lock it in.'
+              ? 'Go with your gut. Your first guess counts against the crowd.'
               : alreadyTried
                 ? 'You already tried this order.'
                 : '')}
@@ -176,7 +168,18 @@ const shareText = (s: StateResponse): string => {
     .map((g) => g.correct.map((c) => (c ? '🟩' : '⬛')).join(''))
     .join('\n');
   const score = s.won ? `${s.guesses.length}/${MAX_TRIES}` : `X/${MAX_TRIES}`;
-  return `Pecking Order #${s.day} ${score}\n${rows}`;
+  const cc = s.crowdCheck;
+  const vs =
+    cc?.ready && cc.crowdGut !== null
+      ? `\nGut ${cc.yourGut}/5 vs Crowd ${cc.crowdGut}/5: ${
+          cc.verdict === 'beat'
+            ? 'I beat the crowd'
+            : cc.verdict === 'tied'
+              ? 'tied the crowd'
+              : 'the crowd beat me'
+        }`
+      : `\nMy gut: ${cc?.yourGut ?? 0}/5`;
+  return `Pecking Order #${s.day} ${score}${vs}\n${rows}`;
 };
 
 const Result = ({ state }: { state: StateResponse }) => {
@@ -185,10 +188,8 @@ const Result = ({ state }: { state: StateResponse }) => {
     const t = setInterval(() => setLeft(msUntilNextPuzzle()), 30_000);
     return () => clearInterval(t);
   }, []);
-  const c = state.community;
+  const cc = state.crowdCheck;
   const tries = state.guesses.length;
-  const peak = Math.max(1, ...(c?.dist ?? [1]), c?.failed ?? 0);
-  const solvedPct = c && c.played > 0 ? Math.round((c.solved / c.played) * 100) : 0;
 
   const copy = async () => {
     try {
@@ -199,61 +200,84 @@ const Result = ({ state }: { state: StateResponse }) => {
     }
   };
 
+  const headline =
+    cc?.verdict === 'beat'
+      ? 'You beat the crowd.'
+      : cc?.verdict === 'tied'
+        ? 'You matched the crowd.'
+        : cc?.verdict === 'lost'
+          ? 'The crowd got you.'
+          : state.won
+            ? `Solved in ${tries}.`
+            : 'Not this time.';
+
   return (
     <div className="result compact">
-      <h2>
-        {state.won
-          ? tries === 1
-            ? 'First try. Unreal.'
-            : `Nailed it in ${tries}.`
-          : 'Not this time.'}
-      </h2>
-      <div className="list">
-        {state.reveal?.map((r, i) => (
-          <div key={r.label} className="tile ok">
-            <span className="rank">{i + 1}</span>
-            <span className="name">{r.label}</span>
-            <span className="val">{r.value}</span>
+      <h2>{headline}</h2>
+      {cc && (
+        <div className="vs">
+          <div className="vs-side">
+            <b>{cc.yourGut}/5</b>
+            <span>Your gut</span>
           </div>
-        ))}
+          <div className="vs-mid">vs</div>
+          <div className="vs-side">
+            <b>{cc.ready && cc.crowdGut !== null ? `${cc.crowdGut}/5` : '?'}</b>
+            <span>Crowd’s gut</span>
+          </div>
+        </div>
+      )}
+      {cc && !cc.ready && (
+        <div className="note">
+          The crowd is still forming: <b>{cc.sampleSize}</b> of {cc.minVotes}{' '}
+          first guesses are in. Come back in a bit, or tomorrow, to see if you
+          beat Reddit.
+          <div className="meter">
+            <i style={{ width: `${(cc.sampleSize / cc.minVotes) * 100}%` }} />
+          </div>
+        </div>
+      )}
+      <div className="axis">
+        <span>The real order</span>
+        <span>{cc?.crowdRank ? 'where the crowd put it' : ''}</span>
       </div>
+      <div className="list">
+        {state.reveal?.map((r, i) => {
+          const crowdPos = cc?.crowdRank?.[r.label];
+          const bad = cc?.blunder?.label === r.label;
+          return (
+            <div key={r.label} className={`tile ok ${bad ? 'miss' : ''}`}>
+              <span className="rank">{i + 1}</span>
+              <span className="name">{r.label}</span>
+              <span className="val">
+                {r.value}
+                {crowdPos ? ` · crowd #${crowdPos}` : ''}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      {cc?.blunder && (
+        <div className="note">
+          <b>Crowd’s blunder:</b> Reddit put <b>{cc.blunder.label}</b> at #
+          {cc.blunder.crowd}. It’s actually #{cc.blunder.truth}. Did you fall for
+          it? Say so in the comments.
+        </div>
+      )}
       <div className="stats">
         <div className="stat">
           <b>🔥 {state.streak.count}</b>
-          <span>Streak</span>
+          <span>Solve streak</span>
         </div>
         <div className="stat">
-          <b>{solvedPct}%</b>
-          <span>Solved today</span>
+          <b>{cc?.beats.streak ?? 0}</b>
+          <span>Beat-crowd streak</span>
         </div>
         <div className="stat">
-          <b>{c?.played ?? 0}</b>
+          <b>{cc?.sampleSize ?? 0}</b>
           <span>Players</span>
         </div>
       </div>
-      {c && (
-        <div className="bars" aria-label="Tries distribution">
-          {c.dist.map((n, i) => (
-            <div key={i} className={`bar ${state.won && tries === i + 1 ? 'me' : ''}`}>
-              <span style={{ width: 10 }}>{i + 1}</span>
-              <i style={{ width: `${(n / peak) * 70}%` }} />
-              <span>{n}</span>
-            </div>
-          ))}
-          <div className={`bar ${!state.won ? 'me' : ''}`}>
-            <span style={{ width: 10 }}>✗</span>
-            <i style={{ width: `${(c.failed / peak) * 70}%` }} />
-            <span>{c.failed}</span>
-          </div>
-        </div>
-      )}
-      {c?.trickiest && (
-        <div className="note">
-          <b>{c.trickiest.pct}%</b> of players misplaced{' '}
-          <b>{c.trickiest.label}</b> on their first try. Agree? Argue it out in
-          the comments.
-        </div>
-      )}
       <button className="btn" onClick={copy}>
         Copy result
       </button>
@@ -262,179 +286,9 @@ const Result = ({ state }: { state: StateResponse }) => {
   );
 };
 
-
-const crowdShare = (c: CrowdResponse): string => {
-  const r = c.result;
-  if (!r) return '';
-  return `Pecking Order #${c.day} · Crowd Knows (${c.prompt})\nCrowd read: ${r.score}/100 · Contrarian: ${r.contrarian.score}/100${r.provisional ? '\n(provisional crowd)' : ''}`;
-};
-
-const CrowdPlaying = ({
-  data,
-  onData,
-}: {
-  data: CrowdResponse;
-  onData: (d: CrowdResponse) => void;
-}) => {
-  const [order, setOrder] = useState<string[]>(() => data.items.map((i) => i.id));
-  const [busy, setBusy] = useState(false);
-  const labels = useMemo(
-    () => new Map(data.items.map((i) => [i.id, i.label])),
-    [data.items]
-  );
-
-  const submit = async () => {
-    setBusy(true);
-    try {
-      onData(await postCrowdVote(order));
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Something went wrong');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (!data.open) {
-    return (
-      <div className="list">
-        <div className="note">
-          This round has closed, so there’s no prediction to make. Catch
-          tomorrow’s round to see how well you know the crowd.
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <div className="axis">
-        <span>▲ {data.axis[0]}</span>
-        <span>{data.axis[1]} ▼</span>
-      </div>
-      <RankList
-        order={order}
-        labels={labels}
-        disabled={busy}
-        onMove={(f, t) => setOrder(moved(order, f, t))}
-      />
-      <div className="footer">
-        <div className="hint">
-          Rank them how you think Reddit will. One shot, no do-overs.
-        </div>
-        <button className="btn" onClick={submit} disabled={busy}>
-          {busy ? 'Locking in…' : 'Lock in my prediction'}
-        </button>
-      </div>
-    </>
-  );
-};
-
-const CrowdResult = ({ data }: { data: CrowdResponse }) => {
-  const r = data.result;
-  if (!r) return null;
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(crowdShare(data));
-      showToast('Result copied. Paste it in the comments!');
-    } catch {
-      showToast('Could not copy. Long-press to select instead.');
-    }
-  };
-  return (
-    <div className="result compact">
-      <h2>
-        {r.score >= 90
-          ? 'You are the crowd.'
-          : r.score >= 60
-            ? 'You read the room.'
-            : 'The crowd surprised you.'}
-      </h2>
-      <div className="stats">
-        <div className="stat">
-          <b>{r.score}</b>
-          <span>Crowd read</span>
-        </div>
-        <div className="stat">
-          <b>{r.contrarian.score}</b>
-          <span>Contrarian</span>
-        </div>
-        <div className="stat">
-          <b>{r.sampleSize}</b>
-          <span>Votes</span>
-        </div>
-      </div>
-      <div className="axis">
-        <span>
-          {r.provisional
-            ? `Provisional ranking · needs ${CROWD_MIN_VOTES} votes`
-            : r.final
-              ? 'Final community ranking'
-              : 'Community ranking so far'}
-        </span>
-        <span>you</span>
-      </div>
-      <div className="list">
-        {r.community.map((row, i) => {
-          const hit = row.yours === i + 1;
-          const dis = r.disagreement?.label === row.label;
-          return (
-            <div
-              key={row.label}
-              className={`tile ${hit ? 'ok' : ''} ${dis ? 'miss' : ''}`}
-            >
-              <span className="rank">{i + 1}</span>
-              <span className="name">{row.label}</span>
-              <span className="val">you: #{row.yours}</span>
-            </div>
-          );
-        })}
-      </div>
-      {r.provisional && (
-        <div className="note">
-          Only {r.sampleSize} of {CROWD_MIN_VOTES} votes so far, so this is our
-          editorial guess, not a real consensus yet. Your score is measured
-          against it and may change as more people play.
-        </div>
-      )}
-      <div className="note">
-        <b>Contrarian:</b> you called the least-loved picks (
-        {r.contrarian.items.join(', ')}).
-        <br />
-        {r.prompt}
-      </div>
-      <button className="btn" onClick={copy}>
-        Copy result
-      </button>
-    </div>
-  );
-};
-
-const Crowd = () => {
-  const [data, setData] = useState<CrowdResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    fetchCrowd().then(setData).catch((e: Error) => setError(e.message));
-  }, []);
-  if (error) return <p className="prompt">{error}</p>;
-  if (!data) return <p className="prompt">Loading…</p>;
-  return (
-    <>
-      <p className="prompt">
-        Crowd Knows: <span style={{ fontWeight: 500 }}>{data.prompt}</span>
-      </p>
-      {data.submitted ? (
-        <CrowdResult data={data} />
-      ) : (
-        <CrowdPlaying data={data} onData={setData} />
-      )}
-    </>
-  );
-};
-
 const App = () => {
   const [state, setState] = useState<StateResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [round, setRound] = useState<'facts' | 'crowd'>('facts');
 
   useEffect(() => {
     fetchState().then(setState).catch((e: Error) => setError(e.message));
@@ -451,43 +305,19 @@ const App = () => {
           </div>
         )}
       </div>
-      <div className="tabs" role="tablist">
-        <button
-          role="tab"
-          aria-selected={round === 'facts'}
-          className={`tab ${round === 'facts' ? 'on' : ''}`}
-          onClick={() => setRound('facts')}
-        >
-          1 · Know it
-        </button>
-        <button
-          role="tab"
-          aria-selected={round === 'crowd'}
-          className={`tab ${round === 'crowd' ? 'on' : ''}`}
-          onClick={() => setRound('crowd')}
-        >
-          2 · Crowd Knows
-        </button>
-      </div>
-      {round === 'crowd' ? (
-        <Crowd />
-      ) : (
+      {error && <p className="prompt">{error}</p>}
+      {!state && !error && <p className="prompt">Loading…</p>}
+      {state && (
         <>
-          {error && <p className="prompt">{error}</p>}
-          {!state && !error && <p className="prompt">Loading…</p>}
-          {state && (
-            <>
-              <p className="prompt">{state.prompt}</p>
-              {state.done ? (
-                <Result state={state} />
-              ) : (
-                <Playing
-                  key={state.guesses.length}
-                  state={state}
-                  onState={setState}
-                />
-              )}
-            </>
+          <p className="prompt">{state.prompt}</p>
+          {state.done ? (
+            <Result state={state} />
+          ) : (
+            <Playing
+              key={state.guesses.length}
+              state={state}
+              onState={setState}
+            />
           )}
         </>
       )}

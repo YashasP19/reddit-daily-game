@@ -1,4 +1,4 @@
-import type { ApiError, CrowdResponse, StateResponse } from '../shared/api';
+import type { ApiError, StateResponse } from '../shared/api';
 
 const isApiError = (x: unknown): x is ApiError =>
   typeof x === 'object' && x !== null && 'status' in x;
@@ -38,15 +38,3 @@ export const formatCountdown = (ms: number): string => {
   const m = Math.floor((total % 3600) / 60);
   return `${h}h ${String(m).padStart(2, '0')}m`;
 };
-
-export const fetchCrowd = async (): Promise<CrowdResponse> =>
-  parse<CrowdResponse>(await fetch('/api/crowd'));
-
-export const postCrowdVote = async (order: string[]): Promise<CrowdResponse> =>
-  parse<CrowdResponse>(
-    await fetch('/api/crowd/vote', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order }),
-    })
-  );
