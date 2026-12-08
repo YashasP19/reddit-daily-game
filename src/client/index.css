@@ -567,3 +567,136 @@ body {
 .result .list > .tile {
   max-height: 88px;
 }
+
+/* --- splash / first screen --- */
+.splash {
+  gap: 12px;
+  justify-content: flex-start;
+}
+.splash .kicker {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.splash .streak {
+  font-size: 13px;
+  font-weight: 800;
+}
+.splash .hero h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 900;
+  font-size: 40px;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  margin: 2px 0 6px;
+}
+.splash .tagline {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--tomato);
+}
+.splash .question {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 3px solid var(--ink);
+  padding-top: 10px;
+  margin-top: 2px;
+}
+.splash .question .prompt {
+  font-size: 22px;
+  font-weight: 800;
+}
+.stack-preview {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+  padding: 2px 6px;
+}
+.stack-preview .tile {
+  flex: 1 1 0;
+  max-height: 56px;
+  min-height: 32px;
+}
+.stack-preview .tile:nth-child(odd) {
+  transform: rotate(-1deg) translateX(-3px);
+}
+.stack-preview .tile:nth-child(even) {
+  transform: rotate(1deg) translateX(3px);
+}
+.stack-preview .rank {
+  color: var(--tomato);
+}
+.stack-preview .grip {
+  color: var(--ink-soft);
+  letter-spacing: -2px;
+  font-weight: 900;
+  padding-right: 8px;
+  opacity: 0.6;
+}
+.splash .cta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+}
+.splash .cta .btn {
+  margin-top: 0;
+  font-size: 18px;
+  padding: 13px 16px;
+}
+
+.stack-preview .tile {
+  min-height: 0;
+}
+@media (max-height: 560px) {
+  .splash {
+    gap: 7px;
+    padding-top: 10px;
+  }
+  .splash .hero h1 {
+    font-size: 30px;
+    margin: 0 0 2px;
+  }
+  .splash .tagline {
+    font-size: 15px;
+  }
+  .splash .question {
+    padding-top: 6px;
+    gap: 2px;
+  }
+  .splash .question .prompt {
+    font-size: 17px;
+  }
+  .stack-preview {
+    gap: 5px;
+  }
+  .stack-preview .tile {
+    box-shadow: 0 2px 0 var(--ink);
+  }
+  .stack-preview .name {
+    font-size: 13px;
+  }
+  .splash .cta .hint {
+    display: none;
+  }
+  .splash .cta .btn {
+    font-size: 16px;
+    padding: 9px 14px;
+  }
+}
+@media (max-height: 400px) {
+  .splash .kicker {
+    display: none;
+  }
+}
