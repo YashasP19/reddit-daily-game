@@ -53,13 +53,10 @@ const Splash = () => {
 
           <div className="stack-preview" aria-label="Today's five">
             {(state?.items ?? Array.from({ length: 5 }, (_, i) => ({ id: String(i), label: '' }))).map(
-              (it) => (
+              (it, n) => (
                 <div className="tile preview" key={it.id}>
-                  <span className="rank">?</span>
+                  <span className="num">{n + 1}</span>
                   <span className="name">{it.label || ' '}</span>
-                  <span className="grip" aria-hidden="true">
-                    ⋮⋮
-                  </span>
                 </div>
               )
             )}

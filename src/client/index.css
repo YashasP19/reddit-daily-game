@@ -700,3 +700,40 @@ body {
     display: none;
   }
 }
+
+/* drag handle */
+.handle {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  padding: 10px 6px;
+  font-weight: 900;
+  letter-spacing: -2px;
+  color: var(--ink-soft);
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+}
+.handle:active {
+  cursor: grabbing;
+}
+.tile.dragging {
+  transform: scale(1.02);
+  box-shadow: 0 8px 0 var(--ink);
+  z-index: 2;
+  position: relative;
+}
+/* splash number badge */
+.stack-preview .num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--tomato);
+  color: white;
+  font-weight: 900;
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}

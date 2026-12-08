@@ -1,7 +1,14 @@
 import './index.css';
 
 import { showToast } from '@devvit/web/client';
-import { StrictMode, useEffect, useMemo, useState } from 'react';
+import {
+  StrictMode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 import { MAX_TRIES, type Guess, type StateResponse } from '../shared/api';
 import {
@@ -39,38 +46,80 @@ const RankList = ({
   disabled: boolean;
   isOk?: (slot: number, id: string) => boolean;
   onMove: (from: number, to: number) => void;
-}) => (
-  <div className="list" role="list">
-    {order.map((id, slot) => {
-      const ok = isOk?.(slot, id) ?? false;
-      return (
-        <div key={id} className={`tile ${ok ? 'ok' : ''}`} role="listitem">
-          <span className="rank">{slot + 1}</span>
-          <span className="name">{labels.get(id)}</span>
-          {ok && <span aria-label="correct">✓</span>}
-          <div className="arrows">
-            <button
-              className="arrow"
-              disabled={slot === 0 || disabled}
-              onClick={() => onMove(slot, slot - 1)}
-              aria-label={`Move ${labels.get(id)} up`}
+}) => {
+  const [drag, setDrag] = useState<string | null>(null);
+  const tiles = useRef(new Map<string, HTMLDivElement>());
+
+  const onPointerMove = (e: PointerEvent) => {
+    if (!drag) return;
+    const from = order.indexOf(drag);
+    for (let i = 0; i < order.length; i++) {
+      const id = order[i];
+      const el = id === undefined ? undefined : tiles.current.get(id);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (e.clientY >= r.top && e.clientY <= r.bottom) {
+        if (i !== from) onMove(from, i);
+        return;
+      }
+    }
+  };
+
+  return (
+    <div className="list" role="list">
+      {order.map((id, slot) => {
+        const ok = isOk?.(slot, id) ?? false;
+        return (
+          <div
+            key={id}
+            ref={(el) => {
+              if (el) tiles.current.set(id, el);
+              else tiles.current.delete(id);
+            }}
+            className={`tile ${ok ? 'ok' : ''} ${drag === id ? 'dragging' : ''}`}
+            role="listitem"
+          >
+            <span className="rank">{slot + 1}</span>
+            <span className="name">{labels.get(id)}</span>
+            {ok && <span aria-label="correct">✓</span>}
+            <span
+              className="handle"
+              aria-hidden="true"
+              onPointerDown={(e) => {
+                if (disabled) return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                setDrag(id);
+              }}
+              onPointerMove={onPointerMove}
+              onPointerUp={() => setDrag(null)}
+              onPointerCancel={() => setDrag(null)}
             >
-              ▲
-            </button>
-            <button
-              className="arrow"
-              disabled={slot === order.length - 1 || disabled}
-              onClick={() => onMove(slot, slot + 1)}
-              aria-label={`Move ${labels.get(id)} down`}
-            >
-              ▼
-            </button>
+              ⋮⋮
+            </span>
+            <div className="arrows">
+              <button
+                className="arrow"
+                disabled={slot === 0 || disabled}
+                onClick={() => onMove(slot, slot - 1)}
+                aria-label={`Move ${labels.get(id)} up`}
+              >
+                ▲
+              </button>
+              <button
+                className="arrow"
+                disabled={slot === order.length - 1 || disabled}
+                onClick={() => onMove(slot, slot + 1)}
+                aria-label={`Move ${labels.get(id)} down`}
+              >
+                ▼
+              </button>
+            </div>
           </div>
-        </div>
-      );
-    })}
-  </div>
-);
+        );
+      })}
+    </div>
+  );
+};
 
 const moved = (order: string[], from: number, to: number): string[] => {
   const next = [...order];
@@ -143,7 +192,7 @@ const Playing = ({
         <div className="hint">
           {hint ||
             (state.guesses.length === 0
-              ? 'Go with your gut. Your first guess counts against the crowd.'
+              ? 'Drag ⋮⋮ or tap the arrows. Your first guess is your gut.'
               : alreadyTried
                 ? 'You already tried this order.'
                 : '')}
