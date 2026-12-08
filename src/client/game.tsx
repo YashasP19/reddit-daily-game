@@ -4,6 +4,7 @@ import { showToast } from '@devvit/web/client';
 import {
   StrictMode,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -42,12 +43,17 @@ const RankList = ({
   labels,
   disabled,
   isOk,
+  judged,
+  axis,
   onMove: onMoveRaw,
 }: {
   order: string[];
   labels: Map<string, string>;
   disabled: boolean;
   isOk?: (slot: number, id: string) => boolean;
+  /** True once a guess has been checked, so wrong cards can shake. */
+  judged?: boolean;
+  axis: [string, string];
   onMove: (from: number, to: number) => void;
 }) => {
   const onMove = (from: number, to: number) => {
@@ -55,14 +61,32 @@ const RankList = ({
     onMoveRaw(from, to);
   };
   const [drag, setDrag] = useState<string | null>(null);
-  const tiles = useRef(new Map<string, HTMLDivElement>());
+  const rows = useRef(new Map<string, HTMLDivElement>());
+  const tops = useRef(new Map<string, number>());
+
+  // FLIP: slide rows to their new place instead of jumping.
+  useLayoutEffect(() => {
+    rows.current.forEach((el, id) => {
+      const before = tops.current.get(id);
+      const after = el.getBoundingClientRect().top;
+      if (before !== undefined && Math.abs(before - after) > 1) {
+        el.style.transition = 'none';
+        el.style.transform = `translateY(${before - after}px)`;
+        requestAnimationFrame(() => {
+          el.style.transition = 'transform 160ms ease';
+          el.style.transform = '';
+        });
+      }
+      tops.current.set(id, after);
+    });
+  }, [order]);
 
   const onPointerMove = (e: PointerEvent) => {
     if (!drag) return;
     const from = order.indexOf(drag);
     for (let i = 0; i < order.length; i++) {
       const id = order[i];
-      const el = id === undefined ? undefined : tiles.current.get(id);
+      const el = id === undefined ? undefined : rows.current.get(id);
       if (!el) continue;
       const r = el.getBoundingClientRect();
       if (e.clientY >= r.top && e.clientY <= r.bottom) {
@@ -73,57 +97,67 @@ const RankList = ({
   };
 
   return (
-    <div className="list" role="list">
+    <div className="list ladder" role="list">
+      <div className="cap">▲ {axis[0]}</div>
       {order.map((id, slot) => {
         const ok = isOk?.(slot, id) ?? false;
+        const color = Number(id) % 5;
         return (
           <div
             key={id}
             ref={(el) => {
-              if (el) tiles.current.set(id, el);
-              else tiles.current.delete(id);
+              if (el) rows.current.set(id, el);
+              else {
+                rows.current.delete(id);
+                tops.current.delete(id);
+              }
             }}
-            className={`tile ${ok ? 'ok' : ''} ${drag === id ? 'dragging' : ''}`}
+            className={`row ${slot === 0 ? 'first' : ''} ${slot === order.length - 1 ? 'last' : ''}`}
             role="listitem"
           >
-            <span className="rank">{slot + 1}</span>
-            <span className="name">{labels.get(id)}</span>
-            {ok && <span aria-label="correct">✓</span>}
-            <span
-              className="handle"
-              aria-hidden="true"
-              onPointerDown={(e) => {
-                if (disabled) return;
-                e.currentTarget.setPointerCapture(e.pointerId);
-                setDrag(id);
-              }}
-              onPointerMove={onPointerMove}
-              onPointerUp={() => setDrag(null)}
-              onPointerCancel={() => setDrag(null)}
+            <span className={`node ${ok ? 'ok' : ''}`}>{slot + 1}</span>
+            <div
+              className={`tile c${color} ${ok ? 'ok pop' : ''} ${judged && !ok ? 'shake' : ''} ${drag === id ? 'dragging' : ''}`}
             >
-              ⋮⋮
-            </span>
-            <div className="arrows">
-              <button
-                className="arrow"
-                disabled={slot === 0 || disabled}
-                onClick={() => onMove(slot, slot - 1)}
-                aria-label={`Move ${labels.get(id)} up`}
+              <span className="name">{labels.get(id)}</span>
+              {ok && <span aria-label="correct">✓</span>}
+              <span
+                className="handle"
+                aria-hidden="true"
+                onPointerDown={(e) => {
+                  if (disabled) return;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  setDrag(id);
+                }}
+                onPointerMove={onPointerMove}
+                onPointerUp={() => setDrag(null)}
+                onPointerCancel={() => setDrag(null)}
               >
-                ▲
-              </button>
-              <button
-                className="arrow"
-                disabled={slot === order.length - 1 || disabled}
-                onClick={() => onMove(slot, slot + 1)}
-                aria-label={`Move ${labels.get(id)} down`}
-              >
-                ▼
-              </button>
+                ⋮⋮
+              </span>
+              <div className="arrows">
+                <button
+                  className="arrow"
+                  disabled={slot === 0 || disabled}
+                  onClick={() => onMove(slot, slot - 1)}
+                  aria-label={`Move ${labels.get(id)} up`}
+                >
+                  ▲
+                </button>
+                <button
+                  className="arrow"
+                  disabled={slot === order.length - 1 || disabled}
+                  onClick={() => onMove(slot, slot + 1)}
+                  aria-label={`Move ${labels.get(id)} down`}
+                >
+                  ▼
+                </button>
+              </div>
             </div>
           </div>
         );
       })}
+      <div className="cap">{axis[1]} ▼</div>
     </div>
   );
 };
@@ -189,14 +223,12 @@ const Playing = ({
 
   return (
     <>
-      <div className="axis">
-        <span>▲ {state.axis[0]}</span>
-        <span>{state.axis[1]} ▼</span>
-      </div>
       <RankList
         order={order}
         labels={labels}
         disabled={busy}
+        axis={state.axis}
+        judged={!!last}
         isOk={(slot, id) => last?.order[slot] === id && last.correct[slot] === true}
         onMove={move}
       />

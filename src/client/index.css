@@ -921,3 +921,116 @@ body {
 .list {
   justify-content: flex-start;
 }
+
+/* ============ ladder (play screen) ============ */
+:root {
+  --c0: #e0452a;
+  --c1: #f2b134;
+  --c2: #2c9a5a;
+  --c3: #3b82c4;
+  --c4: #8a5cc2;
+}
+.ladder {
+  flex: 1;
+  justify-content: center;
+  gap: 8px;
+}
+.ladder .cap {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--tomato);
+  padding-left: 4px;
+}
+.ladder .row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 1 62px;
+  min-height: 44px;
+}
+.ladder .row::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: -9px;
+  bottom: -9px;
+  width: 4px;
+  background: var(--ink);
+  border-radius: 2px;
+}
+.ladder .row.first::before {
+  top: -12px;
+}
+.ladder .row.last::before {
+  bottom: -12px;
+}
+.ladder .node {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  display: grid;
+  place-items: center;
+  font: 900 14px Georgia, serif;
+}
+.ladder .node.ok {
+  background: var(--leaf);
+  border-color: var(--ink);
+  color: #fff;
+}
+.ladder .tile {
+  flex: 1;
+  align-self: stretch;
+  max-height: none;
+  min-height: 0;
+  border-left: 10px solid var(--tc, var(--ink));
+  padding-left: 10px;
+}
+.ladder .tile.c0 { --tc: var(--c0); }
+.ladder .tile.c1 { --tc: var(--c1); }
+.ladder .tile.c2 { --tc: var(--c2); }
+.ladder .tile.c3 { --tc: var(--c3); }
+.ladder .tile.c4 { --tc: var(--c4); }
+.ladder .tile.ok {
+  border-left-color: var(--leaf);
+}
+.ladder .tile .name {
+  font-size: 16px;
+}
+.ladder .tile.dragging {
+  transform: scale(1.03) rotate(-0.6deg);
+}
+.pop {
+  animation: popin 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.shake {
+  animation: shake 0.4s ease;
+}
+@keyframes popin {
+  0% { transform: scale(0.94); }
+  60% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pop, .shake { animation: none; }
+}
+.ladder .row {
+  flex: 0 1 74px;
+}
+.ladder .tile .name {
+  font-size: 17px;
+}
