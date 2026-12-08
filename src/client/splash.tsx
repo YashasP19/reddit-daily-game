@@ -37,7 +37,7 @@ const Splash = () => {
           <p className="tagline">Can you beat Reddit’s gut?</p>
         </div>
         <div className="mascot">
-          <Hen size={88} />
+          <Hen size={92} />
         </div>
       </div>
 

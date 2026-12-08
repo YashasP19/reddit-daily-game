@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MAX_TRIES, type Guess, type StateResponse } from '../shared/api';
+import { Hen, type HenMood } from './Hen';
 import {
   fetchState,
   formatCountdown,
@@ -260,9 +261,19 @@ const Result = ({ state }: { state: StateResponse }) => {
             ? `Solved in ${tries}.`
             : 'Not this time.';
 
+  const mood: HenMood =
+    cc?.verdict === 'beat'
+      ? 'win'
+      : cc?.verdict === 'lost' || !state.won
+        ? 'sad'
+        : 'idle';
+
   return (
     <div className="result compact">
-      <h2 className={`headline ${cc?.verdict ?? ''}`}>{headline}</h2>
+      <div className="headline-row">
+        <h2 className={`headline ${cc?.verdict ?? ''}`}>{headline}</h2>
+        <Hen size={52} mood={mood} />
+      </div>
       {cc && (
         <div className="vs">
           <div className="vs-side">
@@ -352,7 +363,10 @@ const App = () => {
   return (
     <div className="app">
       <div className="brand">
-        <h1>Pecking Order</h1>
+        <div className="brand-l">
+          <Hen size={40} />
+          <h1>Pecking Order</h1>
+        </div>
         {state && (
           <div className="meta">
             <span className="chip">#{state.day}</span>
