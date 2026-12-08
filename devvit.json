@@ -52,5 +52,8 @@
         "SUBMIT_COMMENT"
       ]
     }
+  },
+  "dev": {
+    "subreddit": "peck_order_dev"
   }
 }
