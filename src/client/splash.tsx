@@ -4,7 +4,7 @@ import { requestExpandedMode } from '@devvit/web/client';
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MAX_TRIES, type StateResponse } from '../shared/api';
-import { fetchState } from './api';
+import { fetchState } from './net';
 
 const Splash = () => {
   const [state, setState] = useState<StateResponse | null>(null);

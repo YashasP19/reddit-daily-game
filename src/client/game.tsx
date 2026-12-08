@@ -9,7 +9,7 @@ import {
   formatCountdown,
   msUntilNextPuzzle,
   postGuess,
-} from './api';
+} from './net';
 
 const sameOrder = (a: string[], b: string[]) => a.every((v, i) => v === b[i]);
 
