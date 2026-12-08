@@ -737,3 +737,26 @@ body {
   place-items: center;
   flex-shrink: 0;
 }
+
+.splash .hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+.splash .mascot {
+  flex-shrink: 0;
+  margin: -6px 2px -4px 0;
+  transform: rotate(4deg);
+}
+@media (max-height: 560px) {
+  .splash .mascot svg {
+    width: 60px;
+    height: 60px;
+  }
+}
+@media (max-height: 400px) {
+  .splash .mascot {
+    display: none;
+  }
+}

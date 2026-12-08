@@ -4,6 +4,7 @@ import { requestExpandedMode } from '@devvit/web/client';
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MAX_TRIES, type StateResponse } from '../shared/api';
+import { Hen } from './Hen';
 import { fetchState } from './net';
 
 const Splash = () => {
@@ -31,8 +32,13 @@ const Splash = () => {
       </div>
 
       <div className="hero">
-        <h1>Pecking Order</h1>
-        <p className="tagline">Can you beat Reddit’s gut?</p>
+        <div>
+          <h1>Pecking Order</h1>
+          <p className="tagline">Can you beat Reddit’s gut?</p>
+        </div>
+        <div className="mascot">
+          <Hen size={88} />
+        </div>
       </div>
 
       {error ? (
