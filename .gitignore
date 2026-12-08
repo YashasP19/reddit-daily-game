@@ -1,7 +1,4 @@
-node_modules/
-dist/
-.env
-.env.*
+node_modules
 .DS_Store
-*.log
-.devvit/
+dist
+.env
