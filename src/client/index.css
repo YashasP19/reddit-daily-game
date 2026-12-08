@@ -1034,3 +1034,23 @@ body {
 .ladder .tile .name {
   font-size: 17px;
 }
+
+/* ladder v2: one accent colour, rows fill the height */
+.ladder .tile.c0,
+.ladder .tile.c1,
+.ladder .tile.c2,
+.ladder .tile.c3,
+.ladder .tile.c4 {
+  --tc: var(--tomato);
+}
+.ladder {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.ladder .cap {
+  flex: none;
+}
+.ladder .row {
+  flex: 1 1 56px;
+  max-height: 96px;
+}
