@@ -18,6 +18,7 @@ import {
   formatCountdown,
   msUntilNextPuzzle,
   postGuess,
+  postShare,
 } from './net';
 
 const sameOrder = (a: string[], b: string[]) => a.every((v, i) => v === b[i]);
@@ -223,26 +224,14 @@ const Playing = ({
   );
 };
 
-const shareText = (s: StateResponse): string => {
-  const rows = s.guesses
-    .map((g) => g.correct.map((c) => (c ? '🟩' : '⬛')).join(''))
-    .join('\n');
-  const score = s.won ? `${s.guesses.length}/${MAX_TRIES}` : `X/${MAX_TRIES}`;
-  const cc = s.crowdCheck;
-  const vs =
-    cc?.ready && cc.crowdGut !== null
-      ? `\nGut ${cc.yourGut}/5 vs Crowd ${cc.crowdGut}/5: ${
-          cc.verdict === 'beat'
-            ? 'I beat the crowd'
-            : cc.verdict === 'tied'
-              ? 'tied the crowd'
-              : 'the crowd beat me'
-        }`
-      : `\nMy gut: ${cc?.yourGut ?? 0}/5`;
-  return `Pecking Order #${s.day} ${score}${vs}\n${rows}`;
-};
-
-const Result = ({ state }: { state: StateResponse }) => {
+const Result = ({
+  state,
+  onState,
+}: {
+  state: StateResponse;
+  onState: (s: StateResponse) => void;
+}) => {
+  const [posting, setPosting] = useState(false);
   const [left, setLeft] = useState(msUntilNextPuzzle());
   useEffect(() => {
     const t = setInterval(() => setLeft(msUntilNextPuzzle()), 30_000);
@@ -253,10 +242,26 @@ const Result = ({ state }: { state: StateResponse }) => {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(shareText(state));
-      showToast('Result copied. Paste it in the comments!');
+      await navigator.clipboard.writeText(state.share ?? '');
+      showToast('Copied. Paste it in the comments.');
     } catch {
       showToast('Could not copy. Long-press to select instead.');
+    }
+  };
+
+  const post = async () => {
+    setPosting(true);
+    try {
+      const next = await postShare();
+      onState(next);
+      sound.win();
+      showToast('Posted to the thread!');
+    } catch (e) {
+      // Reddit may refuse to post for the player; fall back to copying.
+      showToast(e instanceof Error ? e.message : 'Could not post.');
+      await copy();
+    } finally {
+      setPosting(false);
     }
   };
 
@@ -282,7 +287,7 @@ const Result = ({ state }: { state: StateResponse }) => {
     <div className="result compact">
       <div className="headline-row">
         <h2 className={`headline ${cc?.verdict ?? ''}`}>{headline}</h2>
-        <Hen size={52} mood={mood} />
+        <Hen size={52} mood={mood} side="right" />
       </div>
       {cc && (
         <div className="vs">
@@ -353,10 +358,27 @@ const Result = ({ state }: { state: StateResponse }) => {
         </div>
       </div>
       <div className="sticky">
-        <button className="btn" onClick={copy}>
-          Copy result
-        </button>
-        <div className="hint">Next puzzle in {formatCountdown(left)}</div>
+        <div className="btn-row">
+          <button
+            className="btn"
+            onClick={post}
+            disabled={posting || state.shared === true}
+          >
+            {state.shared
+              ? 'Posted ✓ Check the comments'
+              : posting
+                ? 'Posting…'
+                : 'Post to the thread'}
+          </button>
+          <button className="btn ghost small" onClick={copy}>
+            Copy
+          </button>
+        </div>
+        <div className="hint">
+          {state.shared
+            ? `Next puzzle in ${formatCountdown(left)}`
+            : `Posts your result as a spoiler-safe comment · next puzzle in ${formatCountdown(left)}`}
+        </div>
       </div>
     </div>
   );
@@ -391,7 +413,7 @@ const App = () => {
               if (muted) sound.tick();
             }}
           >
-            {muted ? '🔇' : '🔊'}
+            {muted ? '🔕' : '🎵'}
           </button>
         </div>
       </div>
@@ -401,7 +423,7 @@ const App = () => {
         <>
           <p className="prompt">{state.prompt}</p>
           {state.done ? (
-            <Result state={state} />
+            <Result state={state} onState={setState} />
           ) : (
             <Playing
               key={state.guesses.length}

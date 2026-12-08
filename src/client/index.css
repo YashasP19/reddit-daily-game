@@ -882,3 +882,42 @@ body {
 .mute:focus-visible {
   outline: 3px solid var(--tomato);
 }
+
+/* bubble stays inside the frame: drops below the hen */
+.bubble {
+  bottom: auto;
+  top: 100%;
+  margin: 6px 0 0;
+  right: auto;
+  max-width: 70vw;
+  white-space: normal;
+  width: max-content;
+}
+.bubble.left {
+  left: 0;
+}
+.bubble.right {
+  right: 0;
+  left: auto;
+}
+.btn-row {
+  display: flex;
+  gap: 8px;
+}
+.btn-row .btn:first-child {
+  flex: 1;
+}
+.btn.small {
+  font-size: 14px;
+  padding: 11px 14px;
+}
+.btn.ghost.small {
+  box-shadow: 0 4px 0 var(--ink);
+}
+/* play screen: tiles fill the height instead of floating in empty space */
+.list > .tile {
+  max-height: 96px;
+}
+.list {
+  justify-content: flex-start;
+}

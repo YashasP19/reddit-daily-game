@@ -52,6 +52,10 @@ export type StateResponse = {
   /** Only present once the puzzle is finished. */
   reveal?: RevealItem[];
   crowdCheck?: CrowdCheck;
+  /** Ready-to-post, spoiler-tagged result text. Only once finished. */
+  share?: string;
+  /** True once this player's result has been posted to the thread. */
+  shared?: boolean;
 };
 
 export type GuessResponse = StateResponse;

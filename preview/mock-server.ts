@@ -15,6 +15,10 @@ export const redis = {
     h(k).set(f, String(v));
     return v;
   },
+  hDel: async (k: string, fs: string[]) => {
+    fs.forEach((f) => h(k).delete(f));
+    return fs.length;
+  },
   hGet: async (k: string, f: string) => h(k).get(f) ?? undefined,
   hSetNX: async (k: string, f: string, v: string) => {
     if (h(k).has(f)) return 0;
@@ -26,6 +30,10 @@ export const redis = {
 
 export const reddit = {
   getCurrentUsername: async () => 'preview_user',
+  submitComment: async (o: { text: string }) => {
+    console.log('[mock comment]\n' + o.text);
+    return { id: 't1_preview' };
+  },
   submitCustomPost: async () => ({ id: 't3_preview' }),
 };
 

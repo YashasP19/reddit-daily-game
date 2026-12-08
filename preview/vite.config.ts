@@ -25,7 +25,10 @@ const mockApi = (): Plugin => ({
         res.end(JSON.stringify(body));
       };
       try {
-        if (req.method === 'POST') {
+        if (req.url?.startsWith('/share')) {
+          await game.postResultComment(d, userId, 't3_preview');
+          send(200, await buildState(d, userId));
+        } else if (req.method === 'POST') {
           let raw = '';
           for await (const chunk of req) raw += chunk;
           send(200, await submitGuess(d, userId, JSON.parse(raw).order));

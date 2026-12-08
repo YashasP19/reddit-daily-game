@@ -13,9 +13,12 @@ const LINES: Record<HenMood, string[]> = {
 export const Hen = ({
   size = 96,
   mood = 'idle',
+  side = 'left',
 }: {
   size?: number;
   mood?: HenMood;
+  /** Which edge the speech bubble lines up with. */
+  side?: 'left' | 'right';
 }) => {
   const [hop, setHop] = useState(0);
   const [line, setLine] = useState<string | null>(null);
@@ -43,7 +46,7 @@ export const Hen = ({
       style={{ width: size, height: size }}
     >
       {line && (
-        <span className="bubble" role="status">
+        <span className={`bubble ${side}`} role="status">
           {line}
         </span>
       )}

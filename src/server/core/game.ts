@@ -15,6 +15,7 @@ import {
   isRanking,
 } from './crowdScoring';
 import { PUZZLES, type Puzzle } from './puzzles';
+import { buildShare } from './share';
 
 /** Puzzle #1 goes live on this UTC date. */
 const EPOCH = Date.UTC(2026, 11, 9);
@@ -70,6 +71,7 @@ const progressKey = (day: number, userId: string) => `p:${day}:${userId}`;
 const gutKey = (day: number) => `gut:${day}`;
 const gutFinalKey = (day: number) => `gut:${day}:final`;
 const beatKey = (userId: string) => `beats:${userId}`;
+const sharedKey = (day: number) => `shared:${day}`;
 const streakKey = (userId: string) => `streak:${userId}`;
 
 const readProgress = async (
@@ -210,6 +212,8 @@ export const buildState = async (
   if (progress.done) {
     state.reveal = puzzle.items;
     state.crowdCheck = await buildCrowdCheck(day, userId, puzzle, progress);
+    state.share = buildShare(state);
+    state.shared = !!(await redis.hGet(sharedKey(day), userId));
   }
   return state;
 };
@@ -271,4 +275,26 @@ export const createDailyPost = async (day = todayNumber()) => {
   });
   await redis.set(`post:${post.id}:day`, String(day));
   return post;
+};
+
+/** Posts the player's result as a comment on the current post, once per day. */
+export const postResultComment = async (
+  day: number,
+  userId: string,
+  postId: string
+): Promise<void> => {
+  const state = await buildState(day, userId);
+  if (!state.done || !state.share) throw new Error('Finish the puzzle first.');
+  const claimed = await redis.hSetNX(sharedKey(day), userId, '1');
+  if (!claimed) throw new Error('You already posted your result.');
+  try {
+    await reddit.submitComment({
+      id: postId as `t3_${string}`,
+      text: state.share,
+      runAs: 'USER',
+    });
+  } catch (e) {
+    await redis.hDel(sharedKey(day), [userId]);
+    throw e;
+  }
 };

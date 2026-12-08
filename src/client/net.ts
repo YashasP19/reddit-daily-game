@@ -38,3 +38,6 @@ export const formatCountdown = (ms: number): string => {
   const m = Math.floor((total % 3600) / 60);
   return `${h}h ${String(m).padStart(2, '0')}m`;
 };
+
+export const postShare = async (): Promise<StateResponse> =>
+  parse<StateResponse>(await fetch('/api/share', { method: 'POST' }));
