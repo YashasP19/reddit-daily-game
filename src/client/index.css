@@ -552,3 +552,18 @@ body {
   font-size: 12.5px;
   padding: 6px 9px;
 }
+
+/* result: button follows the content; spare height goes to the tiles */
+.sticky {
+  margin-top: 0;
+}
+.result .list {
+  flex: 1 0 auto;
+}
+.result .list > .tile {
+  flex: 1 0 auto;
+  max-height: 64px;
+}
+.result .list > .tile {
+  max-height: 88px;
+}
