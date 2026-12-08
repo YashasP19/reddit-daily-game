@@ -1,18 +1,20 @@
-import type { ApiError, StateResponse } from '../shared/api';
+import type { ApiError, CrowdResponse, StateResponse } from '../shared/api';
 
-const parse = async (res: Response): Promise<StateResponse> => {
-  const data: StateResponse | ApiError = await res.json();
-  if (!res.ok || 'status' in data) {
-    throw new Error('message' in data ? data.message : `HTTP ${res.status}`);
-  }
+const isApiError = (x: unknown): x is ApiError =>
+  typeof x === 'object' && x !== null && 'status' in x;
+
+const parse = async <T extends object>(res: Response): Promise<T> => {
+  const data: T | ApiError = await res.json();
+  if (isApiError(data)) throw new Error(data.message);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return data;
 };
 
 export const fetchState = async (): Promise<StateResponse> =>
-  parse(await fetch('/api/state'));
+  parse<StateResponse>(await fetch('/api/state'));
 
 export const postGuess = async (order: string[]): Promise<StateResponse> =>
-  parse(
+  parse<StateResponse>(
     await fetch('/api/guess', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -36,3 +38,15 @@ export const formatCountdown = (ms: number): string => {
   const m = Math.floor((total % 3600) / 60);
   return `${h}h ${String(m).padStart(2, '0')}m`;
 };
+
+export const fetchCrowd = async (): Promise<CrowdResponse> =>
+  parse<CrowdResponse>(await fetch('/api/crowd'));
+
+export const postCrowdVote = async (order: string[]): Promise<CrowdResponse> =>
+  parse<CrowdResponse>(
+    await fetch('/api/crowd/vote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order }),
+    })
+  );

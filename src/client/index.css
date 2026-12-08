@@ -234,6 +234,7 @@ body {
 
 /* result card */
 .result {
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -340,4 +341,35 @@ body {
   * {
     transition: none !important;
   }
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+}
+.tab {
+  all: unset;
+  flex: 1;
+  box-sizing: border-box;
+  text-align: center;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 6px 4px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--tile);
+  color: var(--ink-soft);
+}
+.tab.on {
+  background: var(--ink);
+  color: var(--paper);
+}
+.tab:focus-visible {
+  outline: 3px solid var(--tomato);
+  outline-offset: 1px;
+}
+.tile.miss {
+  border-color: var(--tomato);
+  box-shadow: 0 3px 0 var(--tomato);
 }

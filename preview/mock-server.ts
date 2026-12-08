@@ -15,6 +15,12 @@ export const redis = {
     h(k).set(f, String(v));
     return v;
   },
+  hGet: async (k: string, f: string) => h(k).get(f) ?? undefined,
+  hSetNX: async (k: string, f: string, v: string) => {
+    if (h(k).has(f)) return 0;
+    h(k).set(f, v);
+    return 1;
+  },
   hGetAll: async (k: string) => Object.fromEntries(h(k)),
 };
 

@@ -45,3 +45,34 @@ export type StateResponse = {
 export type GuessResponse = StateResponse;
 
 export type ApiError = { status: 'error'; message: string };
+
+// ---------- Crowd Knows (round 2) ----------
+
+export const CROWD_MIN_VOTES = 10;
+
+export type CrowdResult = {
+  /** 0-100 similarity between your prediction and the community ranking. */
+  score: number;
+  /** 0-100: how well you called the community's least-loved picks. */
+  contrarian: { score: number; items: string[] };
+  sampleSize: number;
+  /** True until CROWD_MIN_VOTES unique votes exist. */
+  provisional: boolean;
+  /** True once the round has closed and the result is frozen. */
+  final: boolean;
+  /** Community order, best first, with where you put each item (1-based). */
+  community: { label: string; yours: number }[];
+  disagreement: { label: string; yours: number; crowd: number } | null;
+  prompt: string;
+};
+
+export type CrowdResponse = {
+  day: number;
+  prompt: string;
+  axis: [string, string];
+  items: { id: string; label: string }[];
+  open: boolean;
+  submitted: boolean;
+  /** Only present after you have submitted. */
+  result?: CrowdResult;
+};

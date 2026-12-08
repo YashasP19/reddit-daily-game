@@ -31,10 +31,10 @@ const mulberry32 = (seed: number) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-/** order[displayPos] = index of the item in true order. Never the solved order. */
-const displayOrder = (day: number): number[] => {
-  const rand = mulberry32(day * 7919 + 13);
-  const idx = Array.from({ length: ITEM_COUNT }, (_, i) => i);
+/** Seeded permutation of 0..n-1 that is never (mostly) already sorted. */
+export const seededOrder = (n: number, seed: number): number[] => {
+  const rand = mulberry32(seed);
+  const idx = Array.from({ length: n }, (_, i) => i);
   for (let i = idx.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
     [idx[i], idx[j]] = [idx[j]!, idx[i]!];
@@ -44,6 +44,10 @@ const displayOrder = (day: number): number[] => {
   if (fixed > 1) idx.reverse();
   return idx;
 };
+
+/** order[displayPos] = index of the item in true order. */
+const displayOrder = (day: number): number[] =>
+  seededOrder(ITEM_COUNT, day * 7919 + 13);
 
 export const postDay = async (postId: string | undefined): Promise<number> => {
   if (postId) {
