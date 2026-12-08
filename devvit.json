@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "pecking-order",
+  "name": "pecking-order26",
   "post": {
     "dir": "dist/client",
     "entrypoints": {
