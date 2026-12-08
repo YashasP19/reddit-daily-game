@@ -421,3 +421,45 @@ body {
   height: 100%;
   background: var(--tomato);
 }
+
+/* --- layout fixes: no squashed tiles, use spare height well --- */
+.tile {
+  flex-shrink: 0;
+}
+.list > .tile {
+  flex: 1 1 0;
+  max-height: 66px;
+}
+.result {
+  padding-bottom: 6px;
+}
+.result .list,
+.compact .list {
+  flex: none;
+  justify-content: flex-start;
+}
+.result .list > .tile,
+.compact .list > .tile {
+  flex: none;
+  max-height: none;
+}
+.splash {
+  justify-content: flex-start;
+  gap: 12px;
+}
+.splash .btn {
+  margin-top: auto;
+}
+.mini {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mini span {
+  font-size: 12px;
+  font-weight: 700;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 2px 8px;
+  background: var(--tile);
+}

@@ -22,7 +22,7 @@ const Splash = () => {
       : "Play today's order";
 
   return (
-    <div className="app" style={{ justifyContent: 'center', gap: 12 }}>
+    <div className="app splash">
       <div className="brand">
         <h1>Pecking Order</h1>
         <div className="meta">
@@ -43,6 +43,13 @@ const Splash = () => {
             <div className="axis">
               <span>▲ {state.axis[0]}</span>
               <span>{state.axis[1]} ▼</span>
+            </div>
+          )}
+          {state && (
+            <div className="mini" aria-label="Today's five">
+              {state.items.map((i) => (
+                <span key={i.id}>{i.label}</span>
+              ))}
             </div>
           )}
           <div className="pips" aria-label="Tries">
